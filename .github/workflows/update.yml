@@ -1,0 +1,76 @@
+name: Update paper portfolio
+
+# Runs the data jobs and commits the updated JSON for a transparent public
+# history. This is the recommended persistence path (Vercel's filesystem is
+# ephemeral). Times are UTC.
+#
+#   weekly portfolio:  Mon 21:00 UTC (Tue 06:00 JST)
+#   daily performance: 21:30 UTC     (06:30 JST next day)
+#
+# Required repository secrets:
+#   ANTHROPIC_API_KEY, INTERNAL_API_KEY
+# Optional:
+#   ANTHROPIC_MODEL, ALPHAVANTAGE_API_KEY, BENCHMARK_PROVIDER, *_URL overrides
+
+on:
+  schedule:
+    - cron: "0 21 * * 1"
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Which job to run"
+        required: true
+        default: "performance"
+        type: choice
+        options:
+          - portfolio
+          - performance
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Decide job
+        id: decide
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "job=${{ github.event.inputs.job }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 21 * * 1" ]; then
+            echo "job=portfolio" >> "$GITHUB_OUTPUT"
+          else
+            echo "job=performance" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run update
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ secrets.ANTHROPIC_MODEL }}
+          INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
+          BENCHMARK_PROVIDER: ${{ secrets.BENCHMARK_PROVIDER }}
+          ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+        run: npm run update:${{ steps.decide.outputs.job }}
+
+      - name: Commit data changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "data: ${{ steps.decide.outputs.job }} update ($(date -u +%Y-%m-%d))"
+            git push
+          fi

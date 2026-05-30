@@ -1,0 +1,29 @@
+{
+  "name": "x402-claude-portfolio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude Stock Portfolio Watch - a public, paper (non-real-money) US-equity portfolio selected weekly by Claude and benchmarked against SPY / NASDAQ. Not investment advice.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "update:portfolio": "tsx scripts/update-portfolio.ts",
+    "update:performance": "tsx scripts/update-performance.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "next": "^14.2.35",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.13.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.5.4"
+  }
+}

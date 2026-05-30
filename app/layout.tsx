@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { GeistMono } from "geist/font/mono";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,38 +16,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ja">
-      <body>
-        <header className="site-header">
-          <div className="container header-inner">
-            <Link href="/" className="brand">
-              📈 Claude Stock Portfolio Watch
-            </Link>
-            <nav className="nav">
-              <Link href="/">現在</Link>
-              <Link href="/history">履歴</Link>
-              <a href="/api/portfolio/current" target="_blank" rel="noreferrer">
-                API
-              </a>
-            </nav>
-          </div>
-        </header>
-        <main className="container">{children}</main>
-        <footer className="site-footer">
-          <div className="container">
-            <p>
-              ⚠️ これは <strong>paper portfolio</strong>（仮想ポートフォリオ）です。
-              実際の売買は一切行っていません。本サイトの内容は{" "}
-              <strong>投資助言ではありません</strong>。銘柄選定は Claude API
-              の出力をそのまま掲載しており、人間による編集は行っていません。
-              投資判断はご自身の責任で行ってください。
-            </p>
-            <p className="muted">
-              Claude Stock Portfolio Watch — an APAC-perspective public paper
-              portfolio experiment. Not investment advice. No real money traded.
-            </p>
-          </div>
-        </footer>
+    <html lang="ja" className={`${GeistMono.variable} dark`}>
+      <body className="flex min-h-screen flex-col">
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-8">{children}</main>
+        <SiteFooter />
       </body>
     </html>
   );

@@ -1,8 +1,10 @@
-import Link from "next/link";
 import Disclaimer from "@/components/Disclaimer";
 import PerformanceChart from "@/components/PerformanceChart";
+import KpiCard from "@/components/KpiCard";
+import HoldingsTable from "@/components/HoldingsTable";
+import GoldGlow from "@/components/GoldGlow";
 import { getCurrentSnapshot, readPerformanceHistory } from "@/lib/data";
-import { formatPct, latestPerformance } from "@/lib/portfolio";
+import { latestPerformance } from "@/lib/portfolio";
 
 // Always render fresh from the committed data files.
 export const dynamic = "force-dynamic";
@@ -18,113 +20,93 @@ function nextMondayJst(from = new Date()): string {
   return d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
 }
 
-function signClass(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return "";
-  return v >= 0 ? "pos" : "neg";
-}
-
 export default async function HomePage() {
   const snapshot = await getCurrentSnapshot();
   const perf = await readPerformanceHistory();
   const latest = latestPerformance(perf.points);
+  const excess =
+    latest && Number.isFinite(latest.portfolio) && Number.isFinite(latest.spy)
+      ? latest.portfolio - latest.spy
+      : null;
 
   return (
-    <>
-      <h1>現在の Claude Portfolio</h1>
-      <p className="muted">
-        Claude が毎週選定する米株 10 銘柄の仮想ポートフォリオを、SPY / NASDAQ
-        と比較して公開しています。
-      </p>
-      <Disclaimer />
-
-      <section className="panel">
-        <h2 style={{ marginTop: 0 }}>パフォーマンス（開始来）</h2>
-        <div className="stat-grid">
-          <div className="stat">
-            <div className="label">Claude Portfolio</div>
-            <div className={`value ${signClass(latest?.portfolio)}`}>
-              {formatPct(latest?.portfolio)}
-            </div>
-          </div>
-          <div className="stat">
-            <div className="label">SPY</div>
-            <div className={`value ${signClass(latest?.spy)}`}>
-              {formatPct(latest?.spy)}
-            </div>
-          </div>
-          <div className="stat">
-            <div className="label">NASDAQ (QQQ)</div>
-            <div className={`value ${signClass(latest?.nasdaq)}`}>
-              {formatPct(latest?.nasdaq)}
-            </div>
-          </div>
-          <div className="stat">
-            <div className="label">vs SPY (超過)</div>
-            <div
-              className={`value ${signClass(
-                latest ? latest.portfolio - latest.spy : null,
-              )}`}
-            >
-              {latest ? formatPct(latest.portfolio - latest.spy) : "—"}
-            </div>
-          </div>
-        </div>
-        <div style={{ marginTop: 18 }}>
-          <PerformanceChart points={perf.points} />
-        </div>
-        <p className="muted" style={{ fontSize: "0.82rem" }}>
-          開始日: {perf.start_date} ／ 最新データ: {latest?.date ?? "—"}
+    <div className="space-y-10">
+      {/* ── Hero ─────────────────────────────────────────────── */}
+      <section className="space-y-3">
+        <GoldGlow as="h1" animated className="text-3xl font-bold sm:text-4xl">
+          Current Portfolio
+        </GoldGlow>
+        <p className="text-zinc-300">
+          Claude が毎週月曜に 10 銘柄を選ぶ paper portfolio。SPY / NASDAQ と比較して
+          公開しています。
         </p>
+        <p className="text-xs text-zinc-500">
+          開始日 {perf.start_date}
+          {snapshot && (
+            <>
+              {" · "}最新更新 {new Date(snapshot.generated_at).toUTCString()}
+            </>
+          )}
+        </p>
+        <Disclaimer />
       </section>
 
-      <section className="panel">
-        <h2 style={{ marginTop: 0 }}>保有銘柄</h2>
+      {/* ── Performance KPIs ────────────────────────────────── */}
+      <section className="space-y-4" aria-label="パフォーマンス指標">
+        <h2 className="text-sm uppercase tracking-wider text-zinc-500">
+          Performance (since inception)
+        </h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiCard label="Claude Portfolio" value={latest?.portfolio} subLabel="累積リターン" />
+          <KpiCard label="SPY" value={latest?.spy} subLabel="S&P 500 ETF" />
+          <KpiCard label="NASDAQ (QQQ)" value={latest?.nasdaq} subLabel="NASDAQ-100 ETF" />
+          <KpiCard label="vs SPY" value={excess} subLabel="超過リターン" />
+        </div>
+      </section>
+
+      {/* ── Holdings ────────────────────────────────────────── */}
+      <section className="space-y-4">
+        <h2 className="text-sm uppercase tracking-wider text-zinc-500">Holdings</h2>
         {!snapshot ? (
-          <p className="empty">
-            まだポートフォリオが生成されていません。
-            <br />
-            <code>npm run update:portfolio</code> を実行すると最初の選定が行われます。
-          </p>
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950 px-5 py-8 text-sm text-zinc-400">
+            <p className="text-zinc-300">初回ジョブ未実行</p>
+            <p className="mt-2">
+              まだポートフォリオが生成されていません。
+              <code className="mx-1 rounded bg-zinc-900 px-1.5 py-0.5 text-gold">
+                npm run update:portfolio
+              </code>
+              を実行すると最初の選定が行われます。
+            </p>
+          </div>
         ) : (
           <>
-            <p className="muted" style={{ fontSize: "0.85rem" }}>
-              最終更新: {new Date(snapshot.generated_at).toUTCString()} ／ 次回更新予定:{" "}
-              {nextMondayJst()} ／ モデル: {snapshot.model}
+            <p className="text-xs text-zinc-500">
+              次回更新予定 {nextMondayJst()} · モデル {snapshot.model}
             </p>
-            <table>
-              <thead>
-                <tr>
-                  <th>ティッカー</th>
-                  <th>比率</th>
-                  <th>サマリ</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {snapshot.holdings.map((h) => (
-                  <tr key={h.ticker}>
-                    <td className="ticker">{h.ticker}</td>
-                    <td>{(h.weight * 100).toFixed(1)}%</td>
-                    <td>{h.thesis.split("\n")[0].slice(0, 120)}</td>
-                    <td>
-                      <Link href={`/stocks/${encodeURIComponent(h.ticker)}`}>
-                        詳細 →
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <HoldingsTable holdings={snapshot.holdings} />
           </>
         )}
       </section>
 
+      {/* ── Performance chart ───────────────────────────────── */}
+      <section className="space-y-4">
+        <h2 className="text-sm uppercase tracking-wider text-zinc-500">Performance chart</h2>
+        <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-4">
+          <PerformanceChart points={perf.points} />
+        </div>
+      </section>
+
+      {/* ── Weekly thesis ───────────────────────────────────── */}
       {snapshot?.rationale && (
-        <section className="panel">
-          <h2 style={{ marginTop: 0 }}>今週のテーゼ（Claude の reasoning）</h2>
-          <p className="thesis">{snapshot.rationale}</p>
+        <section className="space-y-4">
+          <h2 className="text-sm uppercase tracking-wider text-zinc-500">
+            今週のテーゼ (Claude の reasoning)
+          </h2>
+          <div className="whitespace-pre-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-5 text-sm leading-relaxed text-zinc-300">
+            {snapshot.rationale}
+          </div>
         </section>
       )}
-    </>
+    </div>
   );
 }

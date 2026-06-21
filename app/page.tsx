@@ -51,6 +51,31 @@ export default async function HomePage() {
         <Disclaimer />
       </section>
 
+      {/* ── Holdings (the portfolio — the main content, shown first) ─ */}
+      <section className="space-y-4" aria-label="ポートフォリオ保有銘柄">
+        <h2 className="text-sm uppercase tracking-wider text-zinc-500">Portfolio holdings</h2>
+        {!snapshot ? (
+          <div className="rounded-lg border border-zinc-800 border-l-2 border-l-gold/60 bg-zinc-950 px-5 py-8 text-sm text-zinc-400">
+            <p className="font-bold text-gold">ポートフォリオ生成待ち</p>
+            <p className="mt-2">
+              まだ今週の 10 銘柄が生成されていません。週次ジョブ（
+              <code className="mx-1 rounded bg-zinc-900 px-1.5 py-0.5 text-gold">
+                npm run update:portfolio
+              </code>
+              ／ Vercel Cron ／ GitHub Actions）が実行されると、Claude が選んだ銘柄が
+              ここに表示されます。
+            </p>
+          </div>
+        ) : (
+          <>
+            <p className="text-xs text-zinc-500">
+              次回更新予定 {nextMondayJst()} · モデル {snapshot.model}
+            </p>
+            <HoldingsTable holdings={snapshot.holdings} />
+          </>
+        )}
+      </section>
+
       {/* ── Performance KPIs ────────────────────────────────── */}
       <section className="space-y-4" aria-label="パフォーマンス指標">
         <h2 className="text-sm uppercase tracking-wider text-zinc-500">
@@ -62,30 +87,6 @@ export default async function HomePage() {
           <KpiCard label="NASDAQ (QQQ)" value={latest?.nasdaq} subLabel="NASDAQ-100 ETF" />
           <KpiCard label="vs SPY" value={excess} subLabel="超過リターン" />
         </div>
-      </section>
-
-      {/* ── Holdings ────────────────────────────────────────── */}
-      <section className="space-y-4">
-        <h2 className="text-sm uppercase tracking-wider text-zinc-500">Holdings</h2>
-        {!snapshot ? (
-          <div className="rounded-lg border border-zinc-800 bg-zinc-950 px-5 py-8 text-sm text-zinc-400">
-            <p className="text-zinc-300">初回ジョブ未実行</p>
-            <p className="mt-2">
-              まだポートフォリオが生成されていません。
-              <code className="mx-1 rounded bg-zinc-900 px-1.5 py-0.5 text-gold">
-                npm run update:portfolio
-              </code>
-              を実行すると最初の選定が行われます。
-            </p>
-          </div>
-        ) : (
-          <>
-            <p className="text-xs text-zinc-500">
-              次回更新予定 {nextMondayJst()} · モデル {snapshot.model}
-            </p>
-            <HoldingsTable holdings={snapshot.holdings} />
-          </>
-        )}
       </section>
 
       {/* ── Performance chart ───────────────────────────────── */}

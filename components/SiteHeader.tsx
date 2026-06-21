@@ -5,9 +5,10 @@ import GoldGlow from "./GoldGlow";
 //   $ claude-stock-portfolio          [現在] [履歴] [API]
 //     paper portfolio · APAC perspective
 
+// Portfolio leads the nav (it's the main view), followed by History and API.
 const NAV = [
-  { href: "/", label: "現在" },
-  { href: "/history", label: "履歴" },
+  { href: "/", label: "Portfolio" },
+  { href: "/history", label: "History" },
   { href: "/api/portfolio/current", label: "API", external: true },
 ];
 
